@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Imane API Test</title>
+  <style>
+    body { font-family: Arial; padding: 20px; }
+    .box {
+      border: 1px solid #ccc; padding: 15px; margin-bottom: 20px;
+      border-radius: 5px;
+    }
+    button { padding: 8px 12px; margin-top: 5px; }
+    pre {
+      background: #f5f5f5; padding: 10px; border-radius: 5px;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Imane API Demo</h1>
+
+  <!-- GET -->
+  <div class="box">
+    <h3>GET /imane</h3>
+    <button onclick="getPosts()">Fetch Posts</button>
+    <pre id="getResult"></pre>
+  </div>
+
+  <!-- POST -->
+  <div class="box">
+    <h3>POST /imane/add</h3>
+    <input type="text" id="postName" placeholder="Title" />
+    <button onclick="addPost()">Create Post</button>
+    <pre id="postResult"></pre>
+  </div>
+
+  <!-- PUT -->
+  <div class="box">
+    <h3>PUT /imane/update/:id</h3>
+    <input type="number" id="putId" placeholder="ID to update" /><br />
+    <input type="text" id="putTitle" placeholder="New title" /><br />
+    <input type="text" id="putBody" placeholder="New body" /><br />
+    <button onclick="updatePost()">Update Post</button>
+    <pre id="putResult"></pre>
+  </div>
+
+  <!-- DELETE -->
+  <div class="box">
+    <h3>DELETE /imane/delete/:id</h3>
+    <input type="number" id="deleteId" placeholder="ID to delete" />
+    <button onclick="deletePost()">Delete</button>
+    <pre id="deleteResult"></pre>
+  </div>
+
+  <script>
+    /* ------------ GET ------------ */
+    async function getPosts() {
+      const res = await fetch("/imane");
+      const data = await res.json();
+      document.getElementById("getResult").textContent =
+        JSON.stringify(data, null, 2);
+    }
+
+    /* ------------ POST ------------ */
+    async function addPost() {
+      const name = document.getElementById("postName").value;
+
+      const res = await fetch("/imane/add", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+
+      const data = await res.json();
+      document.getElementById("postResult").textContent =
+        JSON.stringify(data, null, 2);
+    }
+
+    /* ------------ PUT ------------ */
+    async function updatePost() {
+      const id = document.getElementById("putId").value;
+      const title = document.getElementById("putTitle").value;
+      const body = document.getElementById("putBody").value;
+
+      const res = await fetch(`/imane/update/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, body }),
+      });
+
+      const data = await res.json();
+      document.getElementById("putResult").textContent =
+        JSON.stringify(data, null, 2);
+    }
+
+    /* ------------ DELETE ------------ */
+    async function deletePost() {
+      const id = document.getElementById("deleteId").value;
+
+      const res = await fetch(`/imane/delete/${id}`, {
+        method: "DELETE",
+      });
+
+      const data = await res.json();
+      document.getElementById("deleteResult").textContent =
+        JSON.stringify(data, null, 2);
+    }
+  </script>
+</body>
+</html>
