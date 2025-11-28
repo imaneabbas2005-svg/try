@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FakeStore Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+
+       
+        .dragging {
+            opacity: 0.4;
+            border: 2px dashed #6366f1; 
+            transform: scale(0.98);
+        }
+
+        .drag-over {
+            border: 2px solid #9509e0; 
+            background-color: #eef2ff; 
+            transform: scale(1.02);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .product-card {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }g
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <header class="bg-white shadow-sm sticky top-0 z-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 text-white p-2 rounded-lg shadow-sm">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+                </div>
+                <h1 class="text-xl font-bold text-gray-900 tracking-tight">FakeStore <span class="text-indigo-600">Manager</span></h1>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <span class="hidden md:inline-flex text-xs font-medium bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full border border-indigo-100">
+                    ✨ Drag items to reorder
+                </span>
+                <button onclick="resetOrder()" class="text-sm font-medium text-slate-500 hover:text-red-600 transition-colors flex items-center gap-1">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    Reset
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        
+        <div id="loader" class="flex flex-col items-center justify-center h-96">
+            <div class="w-12 h-12 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mb-4"></div>
+            <p class="text-slate-500 font-medium">Loading products...</p>
+        </div>
+
+        <div id="product-grid" class="hidden grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        </div>
+
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-6 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 text-center text-slate-400 text-sm">
+            Powered by fakestoreapi.com
+        </div>
+    </footer>
+
+    <div id="modal-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden transition-opacity opacity-0 flex items-center justify-center p-4" onclick="closeModal(event)">
+        <div id="modal-content" class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden transform scale-95 transition-transform flex flex-col md:flex-row relative" onclick="event.stopPropagation()">
+            
+            <button onclick="closeModal()" class="absolute top-4 right-4 z-10 bg-white/80 hover:bg-white p-2 rounded-full shadow-sm text-slate-400 hover:text-slate-700 transition-all">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+
+            <div class="md:w-1/2 bg-white p-8 flex items-center justify-center border-b md:border-b-0 md:border-r border-slate-100">
+                <img id="modal-img" src="" alt="" class="max-h-72 w-auto object-contain drop-shadow-sm transition-transform hover:scale-105 duration-300">
+            </div>
+
+            <div class="md:w-1/2 p-8 flex flex-col bg-slate-50 overflow-y-auto hide-scrollbar">
+                <div class="mb-auto">
+                    <span id="modal-category" class="inline-block px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold uppercase tracking-wide mb-3"></span>
+                    
+                    <h2 id="modal-title" class="text-2xl font-bold text-slate-900 leading-snug mb-3"></h2>
+                    
+                    <div class="flex items-center gap-2 mb-6">
+                        <div class="flex text-amber-400 text-lg">★</div>
+                        <span id="modal-rating" class="text-slate-600 font-medium text-sm"></span>
+                    </div>
+
+                    <h3 class="text-sm font-semibold text-slate-900 uppercase tracking-wider mb-2">Description</h3>
+                    <p id="modal-desc" class="text-slate-600 text-sm leading-relaxed mb-6"></p>
+                </div>
+
+                <div class="pt-6 border-t border-slate-200 flex items-center justify-between mt-4">
+                    <div>
+                        <p class="text-xs text-slate-500 uppercase font-semibold">Price</p>
+                        <p id="modal-price" class="text-3xl font-bold text-slate-900"></p>
+                    </div>
+                    <button class="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 rounded-xl font-medium shadow-lg shadow-indigo-200 transition-all transform active:scale-95">
+                        Add to Cart
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'https://fakestoreapi.com/products';
+        const STORAGE_KEY = 'user_sorted_products_v2';
+        
+        let products = [];
+        let dragStartIndex = null;
+
+      
+        document.addEventListener('DOMContentLoaded', initApp);
+
+        async function initApp() {
+            const loader = document.getElementById('loader');
+            const grid = document.getElementById('product-grid');
+
+            try {
+                const savedData = sessionStorage.getItem(STORAGE_KEY);
+                
+                if (savedData) {
+                    console.log('Loading from session...');
+                    products = JSON.parse(savedData);
+                } else {
+                    console.log('Fetching from API...');
+                    const res = await fetch(API_URL);
+                    if (!res.ok) throw new Error('API Error');
+                    products = await res.json();
+                    
+                    saveOrder();
+                }
+
+                renderGrid();
+                loader.classList.add('hidden');
+                grid.classList.remove('hidden');
+
+            } catch (err) {
+                console.error(err);
+                loader.innerHTML = `
+                    <div class="text-center p-6 bg-red-50 rounded-xl">
+                        <p class="text-red-600 font-semibold">Failed to load products.</p>
+                        <button onclick="location.reload()" class="mt-4 text-sm text-red-700 underline">Try Again</button>
+                    </div>`;
+            }
+        }
+
+        function renderGrid() {
+            const grid = document.getElementById('product-grid');
+            grid.innerHTML = ''; 
+
+            products.forEach((product, index) => {
+                const card = createCard(product, index);
+                grid.appendChild(card);
+            });
+        }
+
+        function createCard(product, index) {
+            const div = document.createElement('div');
+            div.className = 'product-card bg-white rounded-xl border border-slate-100 shadow-sm hover:shadow-lg hover:border-indigo-100 flex flex-col p-4 relative cursor-grab group';
+            
+            div.setAttribute('draggable', 'true');
+            div.setAttribute('data-index', index);
+
+            addDragEvents(div);
+            div.addEventListener('click', (e) => {
+                if (!div.classList.contains('dragging')) {
+                    openModal(product);
+                }
+            });
+
+            div.innerHTML = `
+                <div class="absolute top-3 right-3 text-slate-300 group-hover:text-indigo-400 transition-colors z-10 cursor-grab">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"></path></svg>
+                </div>
+                
+                <div class="h-48 w-full flex items-center justify-center mb-4 p-2">
+                    <img src="${product.image}" alt="Product Image" class="max-h-full max-w-full object-contain pointer-events-none">
+                </div>
+
+                <div class="mt-auto">
+                    <p class="text-xs text-indigo-600 font-semibold uppercase tracking-wide mb-1 pointer-events-none">${product.category}</p>
+                    <h3 class="text-sm font-medium text-slate-800 line-clamp-2 mb-2 h-10 pointer-events-none">${product.title}</h3>
+                    <div class="flex items-center justify-between pointer-events-none">
+                        <span class="text-lg font-bold text-slate-900">$${product.price}</span>
+                        <div class="flex items-center text-xs text-slate-500">
+                            <span class="text-amber-400 mr-1">★</span> ${product.rating?.rate}
+                        </div>
+                    </div>
+                </div>
+            `;
+            return div;
+        }
+
+        function addDragEvents(el) {
+            
+            el.addEventListener('dragstart', function(e) {
+                dragStartIndex = +this.getAttribute('data-index');
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', dragStartIndex); 
+                
+                setTimeout(() => this.classList.add('dragging'), 0);
+            });
+
+            el.addEventListener('dragover', function(e) {
+                e.preventDefault(); // allow drop
+                e.dataTransfer.dropEffect = 'move';
+                this.classList.add('drag-over');
+            });
+
+            el.addEventListener('dragleave', function() {
+                this.classList.remove('drag-over');
+            });
+
+            el.addEventListener('drop', function(e) {
+                e.preventDefault();
+                this.classList.remove('drag-over');
+                
+                const dragEndIndex = +this.getAttribute('data-index');
+                
+                if (dragStartIndex !== dragEndIndex) {
+                    swapProducts(dragStartIndex, dragEndIndex);
+                }
+            });
+
+            el.addEventListener('dragend', function() {
+                this.classList.remove('dragging');
+                document.querySelectorAll('.drag-over').forEach(item => item.classList.remove('drag-over'));
+            });
+        }
+
+        function swapProducts(fromIndex, toIndex) {
+            const item = products.splice(fromIndex, 1)[0];
+            products.splice(toIndex, 0, item);
+            
+            saveOrder();
+            renderGrid();
+        }
+
+        function saveOrder() {
+            sessionStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+        }
+
+        function resetOrder() {
+            sessionStorage.removeItem(STORAGE_KEY);
+            window.location.reload();
+        }
+
+        const backdrop = document.getElementById('modal-backdrop');
+        const content = document.getElementById('modal-content');
+
+        function openModal(p) {
+            // Populate Data
+            document.getElementById('modal-img').src = p.image;
+            document.getElementById('modal-category').textContent = p.category;
+            document.getElementById('modal-title').textContent = p.title;
+            document.getElementById('modal-desc').textContent = p.description;
+            document.getElementById('modal-price').textContent = $`${p.price}`;
+            document.getElementById('modal-rating').textContent = `${p.rating?.rate} (${p.rating?.count} reviews)`;
+
+            backdrop.classList.remove('hidden');
+            setTimeout(() => {
+                backdrop.classList.remove('opacity-0');
+                content.classList.remove('scale-95');
+                content.classList.add('scale-100');
+            }, 10);
+        }
+
+        function closeModal(e) {
+            if(e && e.target !== e.currentTarget) return;
+
+            backdrop.classList.add('opacity-0');
+            content.classList.remove('scale-100');
+            content.classList.add('scale-95');
+            
+            setTimeout(() => {
+                backdrop.classList.add('hidden');
+            }, 300); 
+        }
+    </script>
+</body>
+</html>
+
